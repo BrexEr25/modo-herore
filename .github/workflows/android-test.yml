@@ -28,7 +28,7 @@ jobs:
             adb exec-out screencap -p > s1.png
             adb shell input tap 540 1400; sleep 3; adb exec-out screencap -p > s2.png
             adb shell am start -n es.modoheroe.app/.MainActivity --es go coach; sleep 6; adb exec-out screencap -p > s3.png
-            adb shell dumpsys package es.modoheroe.app | grep -iE "Widget|Receiver" | head -20 > info.txt || true
+            adb shell dumpsys webviewupdate | grep -iE "Current WebView|versionName" | head -3 > info.txt || true
             adb shell pidof es.modoheroe.app >> info.txt || echo "APP NO ESTA VIVA" >> info.txt
             adb logcat -d | grep -iE "AndroidRuntime|FATAL|modoheroe|chromium.*Uncaught" | tail -80 > log.txt || true
       - name: Guardar resultados en la rama emu-results

@@ -245,6 +245,7 @@ nav.tabs button{font-size:12px}
 .workcard .btn{min-height:44px;padding:0 14px}
 .act.flash{animation:flashA 1.6s}@keyframes flashA{0%,60%{box-shadow:0 0 0 4px var(--yel)}}
 </style>
+<script>/* Móviles con WebView antiguo: light-dark() */(function(){try{if(CSS.supports('color','light-dark(red,blue)'))return}catch(e){}var st=document.querySelector('style');if(!st)return;var src=st.textContent;function ap(){var t=document.documentElement.dataset.theme;var dk=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;st.textContent=src.replace(/light-dark\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/g,function(m,a,b){return dk?b:a})}ap();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',ap)}catch(e){}new MutationObserver(ap).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})})();</script>
 </head>
 <body data-v="hoy">
 <header class="hero">
