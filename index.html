@@ -1181,7 +1181,7 @@ var IS_PWA=!!document.querySelector('link[rel="manifest"]');
 var AIK='modoHeroe_ai';
 var aiCfg={};try{aiCfg=JSON.parse(localStorage.getItem(AIK)||'{}')}catch(e){}
 var PROV={
- gemini:{n:'Google Gemini (gratis con cuenta de Google)',base:'https://generativelanguage.googleapis.com/v1beta/openai',key:'https://aistudio.google.com/apikey',pick:ids=>ids.find(i=>/flash/i.test(i)&&!/image|tts|audio|live|embed|thinking-exp/i.test(i))||ids.find(i=>/gemini/i.test(i))},
+ gemini:{n:'Google Gemini (gratis con cuenta de Google)',base:'https://generativelanguage.googleapis.com/v1beta/openai',key:'https://aistudio.google.com/apikey',pick:ids=>{const ok=ids.filter(i=>/^gemini/i.test(i)&&!/image|tts|audio|live|embed|vision|thinking|learnlm|gemma/i.test(i));const st=ok.filter(i=>!/preview|exp|\d{3,}$/i.test(i));const v=i=>parseFloat((i.match(/gemini-(\d+(\.\d+)?)/)||[0,0])[1]);const by=a=>a.sort((x,y)=>v(y)-v(x));return by(st.filter(i=>/flash$/i.test(i)))[0]||by(st.filter(i=>/flash-lite$/i.test(i)))[0]||by(st.filter(i=>/flash/i.test(i)))[0]||by(ok.filter(i=>/flash/i.test(i)))[0]||ok[0]},fast:ids=>{const st=ids.filter(i=>/^gemini.*flash-lite$/i.test(i));return st.sort().reverse()[0]}},
  groq:{n:'Groq (gratis con límites)',base:'https://api.groq.com/openai/v1',key:'https://console.groq.com/keys',pick:ids=>ids.find(i=>/llama.*(70b|versatile)/i.test(i))||ids.find(i=>/llama|qwen|gpt-oss/i.test(i))},
  openrouter:{n:'OpenRouter (modelos :free)',base:'https://openrouter.ai/api/v1',key:'https://openrouter.ai/keys',pick:ids=>ids.find(i=>/:free$/.test(i)&&/llama|gemini|qwen|deepseek|mistral/i.test(i))||ids.find(i=>/:free$/.test(i))},
  custom:{n:'Otro compatible con OpenAI',base:'',key:'',pick:ids=>ids[0]}
@@ -1249,15 +1249,37 @@ async function askAI(userText){
  }
  const p=PROV[aiCfg.prov]||PROV.gemini;const base=(aiCfg.base||p.base).replace(/\/$/,'');
  if(!aiCfg.key)throw{code:'nokey'};
- coachAbort=new AbortController();const to=setTimeout(()=>coachAbort.abort(),45000);
- try{
-  const res=await fetch(base+'/chat/completions',{method:'POST',signal:coachAbort.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+aiCfg.key},body:JSON.stringify({model:aiCfg.model,temperature:0.6,messages:[{role:'system',content:SYS},...hist,last]})});
-  if(res.status===429)throw{code:'rate_limited'};
-  if(res.status===401||res.status===403)throw{code:'badkey'};
-  if(!res.ok)throw{code:'http',message:'Error '+res.status};
-  const j=await res.json();return j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:'';
- }finally{clearTimeout(to)}
+ if(!navigator.onLine)throw{code:'offline'};
+ const isG=/generativelanguage/.test(base);
+ if(isG&&!aiCfg.v2&&!aiCfg.base){try{const ids=await listModels(base);const m=p.pick(ids);if(m){aiCfg.model=m;aiCfg.fast=p.fast(ids)||''}aiCfg.v2=1;localStorage.setItem(AIK,JSON.stringify(aiCfg))}catch(e){if(e&&e.status&&e.status<500&&e.status!==429)throw{code:'badkey'}}}
+ const call=async(model,extra,ms)=>{
+  coachAbort=new AbortController();const to=setTimeout(()=>coachAbort.abort('timeout'),ms);
+  let res;
+  try{res=await fetch(base+'/chat/completions',{method:'POST',signal:coachAbort.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+aiCfg.key},body:JSON.stringify(Object.assign({model,temperature:0.6,max_tokens:2000,messages:[{role:'system',content:SYS},...hist,last]},extra))})}
+  catch(e){throw{code:coachAbort.signal.aborted?'timeout':'network'}}
+  finally{clearTimeout(to)}
+  let body='';try{body=await res.text()}catch(e){}
+  if(res.ok){let j={};try{j=JSON.parse(body)}catch(e){};const c=j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:'';if(!c)throw{code:'empty'};return c}
+  const low=body.toLowerCase();
+  if(res.status===429||/quota|resource_exhausted|rate/.test(low))throw{code:'rate_limited'};
+  if(res.status===401||res.status===403||/api key|api_key|permission/.test(low))throw{code:'badkey'};
+  if(res.status===404||/not found|model/.test(low)&&res.status===400)throw{code:'model',status:res.status};
+  if(res.status===400&&extra&&Object.keys(extra).length)throw{code:'param'};
+  throw{code:res.status>=500?'server':'http',message:'Error '+res.status};
+ };
+ // 1º intento: razonamiento bajo (más rápido). Reintento sin parámetros extra o con modelo ligero.
+ const extra=isG?{reasoning_effort:'low'}:{};
+ try{return await call(aiCfg.model,extra,60000)}
+ catch(e){
+  if(['nokey','badkey','rate_limited','offline'].includes(e.code))throw e;
+  coachStatus('Tarda más de lo normal, lo intento de otra forma…');
+  let m2=aiCfg.model;
+  if(e.code==='model'||e.code==='timeout'){const f=aiCfg.fast||(isG?await listModels(base).then(ids=>p.fast&&p.fast(ids)).catch(()=>null):null);if(f){m2=f;aiCfg.fast=f;try{localStorage.setItem(AIK,JSON.stringify(aiCfg))}catch(_){}}}
+  return await call(m2,{},90000);
+ }
 }
+async function listModels(base){const r=await fetch(base+'/models',{headers:{Authorization:'Bearer '+aiCfg.key}});if(!r.ok)throw{status:r.status};const j=await r.json();return (j.data||[]).map(m=>String(m.id).replace(/^models\//,''))}
+function coachStatus(t){const e=$('#chat .typing');if(e)e.setAttribute('data-s',t),e.title=t;const s=$('#ctyping');if(s)s.textContent=t}
 function actById(id){return S.acts.find(a=>a.id===id)}
 function describeAction(x){
  const a=x.id?actById(x.id):null;const nm=a?'«'+a.name+'»':'';
@@ -1318,15 +1340,16 @@ function applyAction(x){
 }
 async function sendCoach(text){
  text=(text||'').trim();if(!text||coachBusy)return;
- S.chat.push({r:'u',t:text.slice(0,600)});coachBusy=true;save();renderCoach();
+ S.chat.push({r:'u',t:text.slice(0,600)});coachBusy=true;save();renderCoach();const t0=Date.now();const tick=setInterval(()=>{const s=$('#ctyping');const n=Math.round((Date.now()-t0)/1000);if(s&&n>=8&&!/otra forma/.test(s.textContent))s.textContent='pensando… '+n+' s'},1000);
  try{
   const raw=await askAI(text);const o=parseAI(raw);
   const acts=o.actions.filter(validAction);
   S.chat.push({r:'a',t:o.reply||'Vale.',acts,st:acts.map(()=>null)});
  }catch(e){
   const c=e&&e.code;
-  S.chat.push({r:'a',t:c==='nokey'?'Para hablar conmigo en la app instalada, pon primero tu clave gratuita en los ajustes de abajo.':c==='badkey'?'La clave no funciona. Revisa que esté bien copiada en los ajustes.':c==='rate_limited'?'He llegado al límite de mensajes por ahora. Prueba en un minuto.':c==='not_granted'?'No tengo permiso para usar la IA aquí. Acepta el permiso cuando aparezca e inténtalo otra vez.':'No he podido contestar ('+((e&&e.message)||'error de conexión')+'). Inténtalo otra vez.',acts:[],st:[],err:true});
+  S.chat.push({r:'a',t:c==='nokey'?'Para hablar conmigo en la app instalada, pon primero tu clave gratuita en los ajustes de abajo.':c==='badkey'?'La clave no funciona. Revisa que esté bien copiada en los ajustes.':c==='rate_limited'?'He llegado al límite gratuito por ahora. Prueba en un minuto; si sigue, el límite diario se renueva mañana.':c==='not_granted'?'No tengo permiso para usar la IA aquí. Acepta el permiso cuando aparezca e inténtalo otra vez.':c==='offline'?'No tienes conexión a internet. Cuando vuelvas a tenerla, repíteme el mensaje.':c==='network'?'No he podido conectar con la IA (red inestable o el proveedor no responde). Inténtalo otra vez en un momento.':c==='timeout'?'La IA ha tardado demasiado incluso con un modelo más rápido. Inténtalo otra vez, o en los ajustes de abajo escribe otro modelo (por ejemplo uno que acabe en flash-lite).':c==='model'?'El modelo elegido no está disponible con tu clave. Borra el campo de modelo en los ajustes y pulsa Guardar para que elija otro.':c==='rate_limited'?'He llegado al límite gratuito por ahora. Prueba en un minuto; si sigue, el límite diario se renueva mañana.':c==='empty'?'La IA ha devuelto una respuesta vacía. Inténtalo otra vez.':c==='server'?'El proveedor de IA está fallando ahora mismo. Prueba en unos minutos.':'No he podido contestar ('+((e&&e.message)||'error desconocido')+'). Inténtalo otra vez.',acts:[],st:[],err:true});
  }
+ clearInterval(tick);
  if(S.chat.length>40)S.chat=S.chat.slice(-40);
  coachBusy=false;save();renderCoach();
 }
@@ -1341,7 +1364,7 @@ function renderCoach(){
  const ready=!IS_PWA?!!window.claude:!!aiCfg.key;
  $('#aiset').hidden=!IS_PWA;
  if(!S.chat.length)box.innerHTML=`<div class="msg a">Soy tu entrenador. Cuéntame cualquier contratiempo (trabajo, cansancio, un plan nuevo) y reorganizo tu día para que cumplas igual. Solo te propondré saltar algo si de verdad es imposible.${!ready?'<br><br><b>Primero configura la IA gratuita en los ajustes de abajo.</b>':''}</div>`;
- else box.innerHTML=S.chat.map((m,i)=>`<div class="msg ${m.r}">${esc(m.t).replace(/\n/g,'<br>')}${(m.acts||[]).map((x,j)=>`<div class="prop ${m.st[j]||''}"><span>${esc(describeAction(x))}</span>${m.st[j]==='ok'?'<b>Hecho</b>':m.st[j]==='no'?'<b>Descartado</b>':`<span class="pb"><button data-y="${i}:${j}">Aplicar</button><button data-n="${i}:${j}">No</button></span>`}</div>`).join('')}${(m.acts||[]).filter((x,j)=>!m.st[j]).length>1?`<button class="btn grn full" style="margin-top:8px" data-all="${i}">Aplicar todo</button>`:''}</div>`).join('')+(coachBusy?'<div class="msg a typing"><i></i><i></i><i></i></div>':'');
+ else box.innerHTML=S.chat.map((m,i)=>`<div class="msg ${m.r}">${esc(m.t).replace(/\n/g,'<br>')}${(m.acts||[]).map((x,j)=>`<div class="prop ${m.st[j]||''}"><span>${esc(describeAction(x))}</span>${m.st[j]==='ok'?'<b>Hecho</b>':m.st[j]==='no'?'<b>Descartado</b>':`<span class="pb"><button data-y="${i}:${j}">Aplicar</button><button data-n="${i}:${j}">No</button></span>`}</div>`).join('')}${(m.acts||[]).filter((x,j)=>!m.st[j]).length>1?`<button class="btn grn full" style="margin-top:8px" data-all="${i}">Aplicar todo</button>`:''}</div>`).join('')+(coachBusy?'<div class="msg a typing"><i></i><i></i><i></i> <small id="ctyping" style="color:var(--mut)"></small></div>':'');
  $$('#chat [data-y]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.y.split(':').map(Number);decide(i,j,true)});
  $$('#chat [data-n]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.n.split(':').map(Number);decide(i,j,false)});
  $$('#chat [data-all]').forEach(b=>b.onclick=()=>{const i=+b.dataset.all;S.chat[i].acts.forEach((x,j)=>{if(!S.chat[i].st[j])decide(i,j,true)})});
@@ -1356,13 +1379,12 @@ function renderCoach(){
  requestAnimationFrame(()=>{const v=$('#v-coach');if(v&&v.classList.contains('on'))box.lastElementChild&&box.lastElementChild.scrollIntoView({block:'end'})});
 }
 async function saveAI(){
- aiCfg={prov:$('#aiprov').value,key:$('#aikey').value.trim(),model:$('#aimodel').value.trim(),base:$('#aibase').value.trim()};
+ aiCfg={prov:$('#aiprov').value,key:$('#aikey').value.trim(),model:$('#aimodel').value.trim(),base:$('#aibase').value.trim(),v2:1};
  const p=PROV[aiCfg.prov];const base=(aiCfg.base||p.base).replace(/\/$/,'');
  if(aiCfg.key&&!aiCfg.model&&base){
   $('#aistate').textContent='Buscando un modelo gratuito…';
-  try{const r=await fetch(base+'/models',{headers:{Authorization:'Bearer '+aiCfg.key}});
-   if(r.ok){const j=await r.json();const ids=(j.data||[]).map(m=>String(m.id).replace(/^models\//,''));aiCfg.model=p.pick(ids)||ids[0]||''}
-   else toast(r.status===401||r.status===403?'La clave no es válida':'No pude listar los modelos ('+r.status+'). Escribe uno a mano.')}catch(e){toast('No pude conectar con el proveedor')}
+  try{const ids=await listModels(base);aiCfg.model=p.pick(ids)||ids[0]||'';aiCfg.fast=p.fast?p.fast(ids)||'':''}
+  catch(e){toast(e&&e.status?(e.status===400||e.status===401||e.status===403?'La clave no es válida':'No pude listar los modelos ('+e.status+'). Escribe uno a mano.'):'No pude conectar con el proveedor')}
  }
  try{localStorage.setItem(AIK,JSON.stringify(aiCfg))}catch(e){}
  renderCoach();if(aiCfg.model)toast('IA lista: '+aiCfg.model);
@@ -1496,7 +1518,7 @@ if(IS_PWA){
  $('#notifbtn').onclick=()=>{if(notifOn()){S.notif.on=false;save();renderNotif()}else enableNotif()};
  $('#notiftime').onchange=()=>{S.notif.streak=$('#notiftime').value||'21:00';save();mirrorForSW()};
  $('#notiftest').onclick=()=>{if(notifOn())notify('¡Así suenan tus avisos!','Modo Héroe te recordará tus misiones.','test');else toast('Activa primero los recordatorios')};
- if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker' in navigator){const hadC=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadC&&!rl&&!coachBusy){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
  setInterval(tickReminders,30000);setTimeout(tickReminders,3000);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){mirrorForSW();scheduleTriggers()}});
  renderNotif();mirrorForSW();
