@@ -69,6 +69,19 @@ La versión que usabas en Claude guarda los datos en tu cuenta de Claude. Esta a
 
 Haz lo mismo de vez en cuando como copia de seguridad: si borras los datos del navegador, se borra el progreso.
 
+## 6. Activar el entrenador IA (gratis)
+
+En la versión de Claude el entrenador ya funciona solo. En la app instalada necesita una clave de IA gratuita que pones tú:
+
+1. Entra en https://aistudio.google.com/apikey con tu cuenta de Google y pulsa **Create API key**. Es gratis y no pide tarjeta.
+2. En la app, ve a **Entrenador** → *Conectar IA*, deja el proveedor en **Google Gemini**, pega la clave y pulsa **Guardar**. La app elige sola un modelo gratuito.
+3. Alternativas también gratuitas: Groq (console.groq.com/keys) u OpenRouter con modelos `:free`.
+
+Ten en cuenta:
+- La clave se guarda solo en tu móvil (no va en el código ni en la exportación).
+- En la capa gratuita, Google puede usar lo que escribes para mejorar sus productos. No le cuentes datos sensibles.
+- Si llegas al límite gratuito del día, el entrenador te avisa y vuelve a funcionar más tarde.
+
 ## Limitaciones de los avisos (importante)
 
 Una app web no puede programar alarmas exactas como una app nativa. Esto es lo que pasa de verdad:
