@@ -505,7 +505,7 @@ function fresh(){
  ]};
 }
 function migrate(s){
- const d={name:'',values:[],plans:null,onb:false,start:null,triggers:[],screen:{},screenGoal:30,exits:0,surfs:0,envTotal:0,ontimeTotal:0,lastNotice:null,chat:[],work:null,acts:[],rewards:[],days:{},ach:{},cats:{}};
+ const d={name:'',values:[],plans:null,onb:false,start:null,triggers:[],screen:{},screenGoal:30,exits:0,surfs:0,envTotal:0,ontimeTotal:0,lastNotice:null,chat:[],work:null,notif:{on:false,streak:'21:00'},acts:[],rewards:[],days:{},ach:{},cats:{}};
  for(const k in d)if(s[k]===undefined)s[k]=d[k];
  if(!s.plans)s.plans=[
   {id:uid(),i:'cojo el móvil sin un motivo concreto',t:'lo dejo boca abajo y hago 5 minutos de lo que estoy evitando'},
@@ -1432,7 +1432,7 @@ $('#expb').onclick=exportBox;$('#impb').onclick=importBox;
 var IS_PWA=!!document.querySelector('link[rel="manifest"]');
 var NK='modoHeroe_notified';
 var notified={};try{notified=JSON.parse(localStorage.getItem(NK)||'{}')}catch(e){}
-function notifOn(){return IS_PWA&&S.notif&&S.notif.on&&'Notification' in window&&Notification.permission==='granted'}
+function notifOn(){return IS_PWA&&!!S&&S.notif&&S.notif.on&&'Notification' in window&&Notification.permission==='granted'}
 async function notify(title,body,tag){
  const opt={body,tag,icon:'icons/icon-192.png',badge:'icons/badge-96.png',data:{url:'./'},vibrate:[80,40,80]};
  try{const r=await navigator.serviceWorker?.ready;if(r){await r.showNotification(title,opt);return}}catch(e){}
@@ -1450,6 +1450,7 @@ function dueReminders(now=new Date()){
  return out;
 }
 function tickReminders(){
+ if(!S)return;
  if(!notifOn())return;
  const t=today();
  for(const [k,title,body] of dueReminders()){const key=t+':'+k;if(notified[key])continue;notified[key]=1;notify(title,body,k)}
@@ -1457,6 +1458,7 @@ function tickReminders(){
  try{localStorage.setItem(NK,JSON.stringify(notified))}catch(e){}
 }
 async function mirrorForSW(){
+ if(!S)return;
  if(!IS_PWA||!('caches' in window))return;
  try{
   const mini={on:!!(S.notif&&S.notif.on),streakTime:(S.notif&&S.notif.streak)||'21:00',streak:S.streak,active:Object.keys(S.days).filter(k=>isAct(S.days[k])),acts:S.acts.map(a=>({id:a.id,name:a.name,time:effTime(a),dow:a.dow||[],last:skipped(a)?today():(a.last||'')})),notified};
@@ -1464,6 +1466,7 @@ async function mirrorForSW(){
  }catch(e){}
 }
 async function scheduleTriggers(){
+ if(!S)return;
  // Notificaciones programadas del sistema: solo donde el navegador lo soporta (experimental).
  if(!notifOn()||!('showTrigger' in Notification.prototype)||!window.TimestampTrigger)return;
  try{const r=await navigator.serviceWorker.ready;const t=today();
@@ -1480,7 +1483,7 @@ async function enableNotif(){
  mirrorForSW();scheduleTriggers();setTimeout(tickReminders,1500);
 }
 function renderNotif(){
- const box=$('#notifcard');if(!box)return;
+ const box=$('#notifcard');if(!box||!S)return;
  if(!IS_PWA){box.hidden=true;return}
  box.hidden=false;
  const sup='Notification' in window;const on=notifOn();
