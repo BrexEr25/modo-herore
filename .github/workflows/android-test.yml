@@ -1,0 +1,34 @@
+name: Probar app Android en emulador
+on:
+  workflow_dispatch:
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Activar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Descargar APK
+        run: curl -sL -o mh.apk https://github.com/${{ github.repository }}/releases/latest/download/ModoHeroe.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r mh.apk
+            adb shell pm grant es.modoheroe.app android.permission.POST_NOTIFICATIONS || true
+            adb logcat -c
+            adb shell am start -n es.modoheroe.app/.MainActivity
+            sleep 25
+            adb exec-out screencap -p > s1.png
+            adb shell input tap 540 1400; sleep 3; adb exec-out screencap -p > s2.png
+            adb shell am start -n es.modoheroe.app/.MainActivity --es go coach; sleep 6; adb exec-out screencap -p > s3.png
+            adb shell dumpsys package es.modoheroe.app | grep -iE "Widget|Receiver" | head -20 > info.txt || true
+            adb shell pidof es.modoheroe.app >> info.txt || echo "APP NO ESTA VIVA" >> info.txt
+            adb logcat -d | grep -iE "AndroidRuntime|FATAL|modoheroe|chromium.*Uncaught" | tail -80 > log.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: emulador, path: "s*.png\ninfo.txt\nlog.txt" }
