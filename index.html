@@ -244,6 +244,19 @@ nav.tabs button{font-size:12px}
 .chal .xpbig{font:400 15px 'Lilita One',sans-serif;background:var(--yel);color:#2b1d16;border:2.5px solid var(--edge);border-radius:10px;padding:0 8px;display:inline-block;margin-right:6px}
 .workcard .btn{min-height:44px;padding:0 14px}
 .act.flash{animation:flashA 1.6s}@keyframes flashA{0%,60%{box-shadow:0 0 0 4px var(--yel)}}
+.now{background:var(--card);border:3px solid var(--edge);border-radius:22px;box-shadow:0 5px 0 var(--edge);padding:14px 16px;margin:0 0 14px}
+.now small,.autoc small{font:900 11px Nunito,sans-serif;letter-spacing:.08em;color:var(--red)}
+.now b{display:block;font:400 26px/1.15 'Lilita One',sans-serif;margin:4px 0 10px;color:var(--ink)}
+.now p{margin:-4px 0 10px;color:var(--mut);font-weight:700}
+.now .row .btn{min-height:52px}.now.done b{margin-bottom:4px}
+.autoc{border:3px solid var(--edge);margin-bottom:14px}.autoc p{margin:4px 0 8px;font-weight:700}
+.autoc ul{margin:0 0 10px;padding-left:20px;font-weight:700;font-size:14px}.autoc li.ok{color:#1e8e5a}.autoc li.no{color:var(--mut);text-decoration:line-through}
+.autoc .typing{display:inline-block}
+details#adv{margin-top:18px}details#adv>summary{cursor:pointer;font:400 20px 'Lilita One',sans-serif;padding:12px 4px;list-style:none;color:var(--ink)}
+details#adv>summary::before{content:'+ ';color:var(--red)}details#adv[open]>summary::before{content:'– '}
+body.simple #map,body.simple .jlab,body.simple .xpl,body.simple #gear,body.simple #bosstxt,body.simple #reviewslot,body.simple #hoyextra,body.simple nav.tabs button[data-v=progreso],body.simple #acts .sub,body.simple #acts .sub~.act{display:none!important}
+body.simple nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body:not(.simple) #simplehead{display:none}
 </style>
 <script>/* Móviles con WebView antiguo: light-dark() */(function(){try{if(CSS.supports('color','light-dark(red,blue)'))return}catch(e){}var st=document.querySelector('style');if(!st)return;var src=st.textContent;function ap(){var t=document.documentElement.dataset.theme;var dk=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;st.textContent=src.replace(/light-dark\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/g,function(m,a,b){return dk?b:a})}ap();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',ap)}catch(e){}new MutationObserver(ap).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})})();</script>
 </head>
@@ -269,19 +282,22 @@ nav.tabs button{font-size:12px}
 
 <main class="wrap">
 <section class="view on" id="v-hoy">
+  <div id="autoslot"></div><div id="nowcard"></div>
   <button class="boss" id="antiscroll"><svg class="mon" viewBox="0 0 10 12" shape-rendering="crispEdges" id="mon" aria-hidden="true"></svg><span class="bt"><small>Jefe final: el Scroll Infinito</small><b>Tengo ganas de hacer scroll</b><span class="bd">Púlsalo antes de abrir redes. Cada victoria le quita vida.</span><span class="hp"><i id="bosshp" style="width:100%"></i></span></span><span class="fight">Luchar</span></button>
   <p class="note" id="bosstxt" style="margin:8px 2px 0"></p>
   <div id="reviewslot"></div><div id="workslot"></div>
   <h2>Tu agenda de hoy <small id="todayinfo"></small></h2>
   <div class="acts" id="acts"></div>
-  <h2>Retos personales <small>valen mucho más XP</small></h2>
-  <div class="acts" id="chals"></div>
+  <div id="chalwrap"><h2>Retos personales <small>valen mucho más XP</small></h2>
+  <div class="acts" id="chals"></div></div>
+  <div id="hoyextra">
   <h2>Misiones de hoy <small id="misinfo"></small></h2>
   <div class="card" id="missions"></div>
   <h2>Tu entorno hoy <small>+15 XP cada uno</small></h2>
   <div class="env" id="env"></div>
   <h2>Últimos 7 días</h2>
   <div class="card"><div class="week" id="week"></div><p class="note">Regla de oro: nunca falles dos días seguidos. Un fallo suelto no rompe tu racha.</p></div>
+  </div>
 </section>
 
 <section class="view" id="v-tienda">
@@ -310,8 +326,10 @@ nav.tabs button{font-size:12px}
 </section>
 
 <section class="view" id="v-plan">
+  <div class="card autoc" id="simplehead"><small>TU PLAN</small><p>Tu entrenador organiza tu agenda según tu trabajo. Tú solo confirmas.</p><div class="row"><button class="btn red" id="replan">Rehacer mi plan</button><button class="btn ghost" id="askcoach">Pedir un cambio</button></div><button class="btn ghost full" id="gostats" style="margin-top:8px">Ver estadísticas y logros</button></div>
   <h2>Tus actividades <small>Toca ✎ para hora, días y placer</small></h2>
   <div class="card list" id="alist"></div>
+  <details id="adv"><summary>Ajustes avanzados</summary>
   <h2>Nueva actividad</h2>
   <form class="card form" id="aform">
     <label>Nombre<input id="aname" maxlength="50" placeholder="Ej. Ir al gimnasio" required></label>
@@ -349,6 +367,7 @@ nav.tabs button{font-size:12px}
   <h2>En quién te estás convirtiendo</h2>
   <div class="card"><div class="chips" id="valchips" style="justify-content:flex-start"></div>
   <label>Límite diario de redes sociales (min)<input id="sgoal" type="number" min="0" max="600"></label></div>
+  </details>
   <div id="notifcard" hidden><h2>Recordatorios</h2>
   <div class="card form"><p style="margin:0;font-weight:800" id="notifstate"></p>
    <label>Aviso de racha en peligro a las<input id="notiftime" type="time" value="21:00"></label>
@@ -358,6 +377,7 @@ nav.tabs button{font-size:12px}
   <div class="card form">
     <p style="margin:0;color:var(--mut);font-size:14px">Tu progreso se guarda en tu cuenta y se ve igual en el móvil y en el ordenador.</p>
     <div class="row"><button class="btn ghost" id="expb">Exportar progreso</button><button class="btn ghost" id="impb">Importar progreso</button></div>
+    <button class="btn ghost" id="simplebtn"></button>
     <button class="btn ghost" id="redo">Repetir la bienvenida</button>
     <button class="btn ghost" id="reset">Empezar de cero</button>
   </div>
@@ -509,6 +529,7 @@ function fresh(){
 function migrate(s){
  const d={name:'',values:[],plans:null,onb:false,start:null,triggers:[],screen:{},screenGoal:30,exits:0,surfs:0,envTotal:0,ontimeTotal:0,lastNotice:null,chat:[],work:null,notif:{on:false,streak:'21:00'},acts:[],rewards:[],days:{},ach:{},cats:{}};
  for(const k in d)if(s[k]===undefined)s[k]=d[k];
+ if(s.simpleV===undefined){s.simpleV=1;s.simple=true;if(!s.work||!s.work.set)s.work={set:true,sched:{1:['08:00','16:15'],2:['08:00','16:15'],3:['08:00','16:15'],4:['08:00','16:15'],5:['08:00','15:00']},alt:{from:'09:00',to:'18:00'},about:'QA de rendimiento. Ahora mismo el trabajo no me ocupa mucho.',altWeek:null,askedWeek:null}}
  if(!s.plans)s.plans=[
   {id:uid(),i:'cojo el móvil sin un motivo concreto',t:'lo dejo boca abajo y hago 5 minutos de lo que estoy evitando'},
   {id:uid(),i:'me aburro por la tarde',t:'leo 10 páginas antes de abrir cualquier app'},
@@ -830,8 +851,9 @@ function onboard(){
  while(ob.plans.length<3)ob.plans.push({id:uid(),i:'',t:''});
  obStep();
 }
-function obDots(){return `<div class="steps">${[0,1,2,3,4,5].map(i=>`<i class="${i<=ob.step?'on':''}"></i>`).join('')}</div>`}
+function obDots(){const seq=S.simple?[0,2,5]:[0,1,2,3,4,5];return `<div class="steps">${seq.map(i=>`<i class="${i<=ob.step?'on':''}"></i>`).join('')}</div>`}
 function obStep(){
+ if(S.simple&&[1,3,4].includes(ob.step)){ob.step++;return obStep()}
  const s=ob.step;
  if(s===0)swapModal(`${obDots()}<h3>Tu vida real es el juego</h3><p>Esto no es otra app para mirar. Cada cosa que haces fuera del móvil te sube de nivel. En 2 minutos dejamos tu partida lista.</p>
   <label class="left">¿Cómo te llamamos?<input id="obn" maxlength="24" value="${esc(ob.name)}" placeholder="Tu nombre o apodo"></label>
@@ -841,9 +863,9 @@ function obStep(){
   <button class="btn red full" id="nx">Seguir</button>`,()=>{
    $$('#vch button').forEach(b=>b.onclick=()=>{const v=b.textContent;if(ob.values.includes(v))ob.values=ob.values.filter(x=>x!==v);else if(ob.values.length<3)ob.values.push(v);b.setAttribute('aria-pressed',ob.values.includes(v))});
    $('#nx').onclick=()=>{ob.step++;obStep()}},'onb');
- if(s===2)swapModal(`${obDots()}<h3>Ponle hora a lo que importa</h3><p>Lo que tiene hora se hace; lo que no, se pospone. Hacerlo a su hora da +25 % de XP. Puedes dejar alguna sin hora.</p>
-  <div>${S.acts.map(a=>`<div class="ob-act"><input type="checkbox" data-s="${a.id}" ${ob.sel[a.id]?'checked':''} aria-label="Incluir"><span>${esc(a.name)}</span><input type="time" data-t="${a.id}" value="${esc(ob.times[a.id])}" aria-label="Hora"></div>`).join('')}</div>
-  <p class="note">Desmarca lo que no quieras. Puedes cambiarlo todo luego en la pestaña Plan.</p>
+ if(s===2)swapModal(`${obDots()}<h3>${S.simple?'¿Qué quieres hacer más?':'Ponle hora a lo que importa'}</h3><p>${S.simple?'Marca lo que quieras. Yo pongo las horas fuera de tu trabajo y tu entrenador las ajusta contigo.':'Lo que tiene hora se hace; lo que no, se pospone. Hacerlo a su hora da +25 % de XP. Puedes dejar alguna sin hora.'}</p>
+  <div>${S.acts.map(a=>`<div class="ob-act"><input type="checkbox" data-s="${a.id}" ${ob.sel[a.id]?'checked':''} aria-label="Incluir"><span>${esc(a.name)}</span>${S.simple?'':`<input type="time" data-t="${a.id}" value="${esc(ob.times[a.id])}" aria-label="Hora">`}</div>`).join('')}</div>
+  ${S.simple?'':'<p class="note">Desmarca lo que no quieras. Puedes cambiarlo todo luego en la pestaña Plan.</p>'}
   <button class="btn red full" id="nx" style="margin-top:10px">Seguir</button>`,()=>{
    $('#nx').onclick=()=>{$$('[data-s]').forEach(c=>ob.sel[c.dataset.s]=c.checked);$$('[data-t]').forEach(c=>ob.times[c.dataset.t]=c.value);ob.step++;obStep()}},'onb');
  if(s===3)swapModal(`${obDots()}<h3>Decide ahora, no en el momento</h3><p>Los planes "si pasa esto, entonces hago aquello" son de lo que más funciona. Edítalos a tu manera.</p>
@@ -872,7 +894,8 @@ function finishOnb(){
  S.name=ob.name;S.values=ob.values;S.screenGoal=ob.goal;
  S.plans=ob.plans.filter(p=>p.i&&p.t);
  S.acts=S.acts.filter(a=>ob.sel[a.id]!==false||(a.count||0)>0);
- for(const a of S.acts)if(a.id in ob.times)a.time=ob.times[a.id]||'';
+ for(const a of S.acts)if(a.id in ob.times&&!S.simple)a.time=ob.times[a.id]||'';
+ if(S.simple)for(const x of autoPlan(false))applyAction(x);
  if(ob.now!==''&&+ob.now>=0)S.screen[weekKey()]=+ob.now;
  const first=!S.start;
  S.onb=true;if(!S.start)S.start=today();
@@ -1040,6 +1063,8 @@ function render(){
  $('#workslot').innerHTML=S.onb&&!(S.work&&S.work.set)?'<div class="card workcard"><p>¿Trabajas? Revisa tu horario y organizo la agenda a su alrededor.</p><button class="btn" id="gowork" style="background:#2b1d16">Ver horario</button></div>':askLW?`<div class="card workcard"><p>¿Esta semana entras de ${S.work.alt.from} a ${S.work.alt.to}?</p><button class="btn" id="lwy" style="background:#2b1d16">Sí</button><button class="btn ghost" id="lwn">No</button></div>`:'';
  if($('#lwy'))$('#lwy').onclick=()=>{setLongWeek(true);save();render();toast('Apuntado: semana de horario largo')};
  if($('#lwn'))$('#lwn').onclick=()=>{setLongWeek(false);save();render()};
+ renderNow();renderAuto();applySimple();
+ $('#chalwrap').hidden=S.simple&&!S.acts.some(a=>a.kind==='challenge');
  if($('#gowork'))$('#gowork').onclick=()=>{tab('plan');setTimeout(()=>$('#worksec').scrollIntoView({block:'start'}),50)};
 }
 function renderProgress(){
@@ -1178,6 +1203,7 @@ function boot(){
   S.chestDay=today();save();
   if(chestShown!==today()){chestShown=today();setTimeout(()=>chest('Cofre diario por volver'),500)}
  }else showPending();
+ if(S.simple)setTimeout(()=>autoCoach(),1800);
 }
 // ---------- entrenador IA ----------
 var IS_PWA=!!document.querySelector('link[rel="manifest"]');
@@ -1530,6 +1556,92 @@ if(IS_PWA){
  {const hh=location.hash.slice(1);if(hh)setTimeout(()=>{if(window.mhGo)mhGo(hh)},900)}
 }else{const nb=$('#notifcard');if(nb)nb.hidden=true}
 
+// ---------- Modo simple: la app se organiza sola ----------
+function aiReady(){return !IS_PWA?!!window.claude:!!(aiCfg&&aiCfg.key)}
+function workEndMax(days){let m=0;for(const d of days){const h=workHours(d);if(h)m=Math.max(m,tMin(h[1]))}return m}
+function hm(m){m=Math.max(0,Math.min(23*60+30,Math.round(m/15)*15));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+// Plan por defecto según la categoría y tu horario de trabajo
+function autoPlan(all){
+ const out=[];const used={};
+ const RULE={gym:{d:[1,3,5],after:45},study:{d:[2,4],after:120},read:{d:[],t:'22:30'},game:{d:[5,6,0],t:'21:00'},cards:{d:[6],t:'10:30'},mind:{d:[],t:'07:30'},other:{d:[],after:180}};
+ for(const a of S.acts){
+  if(a.kind==='challenge')continue;
+  if(!all&&a.time)continue;
+  const r=RULE[a.cat]||RULE.other;
+  let time=r.t;if(!time){const end=workEndMax(r.d.length?r.d:[1,2,3,4,5])||17*60;time=hm(end+r.after)}
+  while(used[time])time=hm(tMin(time)+45);used[time]=1;
+  if(a.time===time&&JSON.stringify(a.dow||[])===JSON.stringify(r.d))continue;
+  out.push({type:'set_schedule',id:a.id,time,days:r.d});
+ }
+ return out;
+}
+function proposeAuto(reply,acts,src){
+ acts=(acts||[]).filter(validAction);
+ S.auto={day:today(),t:reply||'',acts,st:acts.map(()=>null),src:src||'auto'};save();render();
+}
+var autoBusy=false;
+async function autoCoach(force){
+ if(!S||!S.onb||!S.simple||autoBusy)return;
+ const t=today();if(!force&&S.autoDay===t)return;
+ S.autoDay=t;save();
+ const monday=new Date().getDay()===1;
+ const fallback=()=>{const acts=autoPlan(!!force);if(acts.length)proposeAuto('He puesto hora a lo que no la tenía, siempre fuera de tu trabajo. Acepta con un toque y luego cambia lo que quieras hablándome.',acts,'reglas')};
+ if(!aiReady()){fallback();return}
+ const y=S.days[dayAdd(t,-1)]||{n:0};
+ const prompt=(force||monday||!S.autoWeek||S.autoWeek!==weekKey())
+  ?'[Revisión automática semanal] Organiza mi semana: pon hora y días a cada actividad fuera de mi horario de trabajo (usa set_schedule), y si algo no encaja propón cambios. Sé breve: una frase de ánimo y las acciones.'
+  :'[Revisión automática diaria] Ayer completé '+y.n+' cosas. Revisa mi plan de hoy y ajústalo solo si hace falta (por ejemplo si algo choca con el trabajo o si llevo días fallando algo, propón versión mínima u otra hora). Si todo está bien, no propongas acciones: solo una frase de ánimo concreta para hoy.';
+ autoBusy=true;render();
+ try{const o=parseAI(await askAI(prompt));if(prompt.includes('semanal'))S.autoWeek=weekKey();proposeAuto(o.reply,o.actions,'ia')}
+ catch(e){fallback()}
+ finally{autoBusy=false;render()}
+}
+function renderNow(){
+ const box=$('#nowcard');if(!box)return;
+ const t=today();
+ const list=S.acts.filter(a=>a.kind!=='challenge'&&schedToday(a)&&!(a.kind==='habit'&&a.last===t)&&!skipped(a)&&!(a.kind==='goal'&&a.target&&(a.prog||0)>=a.target)).sort((a,b)=>(tMin(effTime(a))??9999)-(tMin(effTime(b))??9999));
+ const now=new Date().getHours()*60+new Date().getMinutes();
+ const nx=list.find(a=>!effTime(a)||tMin(effTime(a))>=now-60)||list[0];
+ if(!nx){const any=S.acts.some(a=>a.kind!=='challenge'&&schedToday(a));box.innerHTML=`<div class="now done"><small>HOY</small><b>${any?'¡Todo hecho! Hoy has ganado.':'Hoy no tienes nada fijo'}</b><p>${any?'Cierra la app y disfruta: te lo has ganado.':'¿Una misión rápida de 5 minutos? Pulsa el anti-scroll cuando te tiente el móvil.'}</p></div>`;return}
+ const et=effTime(nx);const late=et&&tMin(et)<now;const xp=Math.round(DIFF[tdy(nx.mini)?1:nx.diff].xp*mult());
+ box.innerHTML=`<div class="now"><small>${late?'TE TOCABA A LAS '+et:et?'AHORA TOCA · '+et:'AHORA TOCA'} · +${xp} XP</small><b>${esc(nx.name)}</b>${tdy(nx.mini)?`<p>Versión mínima: ${esc(nx.mini.text)}</p>`:''}<div class="row"><button class="btn red" id="nowdo">¡Hecho!</button><button class="btn ghost" id="nowno">No puedo ahora</button></div></div>`;
+ $('#nowdo').onclick=()=>complete(nx.id);
+ $('#nowno').onclick=()=>cantNow(nx);
+}
+function cantNow(a){
+ const later=hm(Math.max(new Date().getHours()*60+new Date().getMinutes()+120,effTime(a)?tMin(effTime(a))+60:0));
+ const inW=inWork(later);
+ openModal(`<h3>Sin problema, lo ajustamos</h3><p>«${esc(a.name)}». Elige y sigues sumando:</p>
+  <div class="opts"><button id="cn1"><small>Te lo recuerdo más tarde</small>Hoy a las ${later}${inW?' (después del trabajo)':''}</button>
+  <button id="cn2"><small>Cuenta igual para la racha</small>Versión mínima de 5 minutos ahora</button>
+  ${aiReady()?'<button id="cn3"><small>Él busca la mejor solución</small>Habla con tu entrenador</button>':''}
+  <button id="cn4"><small>Solo si de verdad es imposible</small>Hoy no puedo</button></div>
+  <button class="btn ghost full" id="cnx">Cancelar</button>`,()=>{
+  const go=x=>{if(applyAction(x)){save();render()}forceClose()};
+  $('#cn1').onclick=()=>{const tt=inW?hm(tMin((workHours()||['','17:00'])[1])+30):later;go({type:'move_today',id:a.id,time:tt});toast('Movido a las '+tt)};
+  $('#cn2').onclick=()=>{go({type:'mini_today',id:a.id,text:'5 minutos de '+a.name.toLowerCase()});toast('Hazlo en versión mini y cuenta igual')};
+  if($('#cn3'))$('#cn3').onclick=()=>{forceClose();tab('coach');sendCoach('No puedo hacer «'+a.name+'» ahora mismo. Propónme la mejor alternativa para hoy.')};
+  $('#cn4').onclick=()=>{go({type:'skip_today',id:a.id,reason:'No podía hoy'});toast('Saltado solo hoy. Mañana, a por ello')};
+  $('#cnx').onclick=forceClose;
+ });
+}
+function renderAuto(){
+ const box=$('#autoslot');if(!box)return;
+ if(autoBusy){box.innerHTML='<div class="card autoc"><small>TU ENTRENADOR</small><p>Revisando tu plan… <span class="typing"><i></i><i></i><i></i></span></p></div>';return}
+ const A=S.auto;
+ if(!A||A.day!==today()||(!A.t&&!A.acts.length)||A.closed){box.innerHTML='';return}
+ const pend=A.acts.map((x,i)=>A.st[i]?null:i).filter(i=>i!==null);
+ box.innerHTML=`<div class="card autoc"><small>TU ENTRENADOR ${A.src==='reglas'?'(PLAN AUTOMÁTICO)':''}</small><p>${esc(A.t)}</p>${A.acts.length?`<ul>${A.acts.map((x,i)=>`<li class="${A.st[i]||''}">${esc(describeAction(x))}${A.st[i]==='ok'?' · hecho':A.st[i]==='no'?' · descartado':''}</li>`).join('')}</ul>`:''}<div class="row">${pend.length?`<button class="btn red" id="autoyes">Aceptar${pend.length>1?' todo':''}</button><button class="btn ghost" id="autono">Ahora no</button>`:`<button class="btn ghost" id="autono">Entendido</button>`}</div></div>`;
+ if($('#autoyes'))$('#autoyes').onclick=()=>{let n=0;for(const i of pend){const x=A.acts[i];if(validAction(x)&&applyAction(x)){A.st[i]='ok';n++}else A.st[i]='no'}if(n){award(3,0);sfx('coin')}A.closed=true;save();render();toast(n?'Plan actualizado: '+n+' cambio'+(n>1?'s':''):'Nada que cambiar')};
+ $('#autono').onclick=()=>{for(const i of pend)A.st[i]='no';A.closed=true;save();render()};
+}
+function setSimple(on){S.simple=!!on;save();applySimple();render();toast(on?'Modo simple activado':'Modo completo: ves todas las opciones')}
+function applySimple(){document.body.classList.toggle('simple',!!(S&&S.simple));const pb=$('nav.tabs button[data-v=plan] span, nav.tabs button[data-v=plan] b');const adv=$('#adv');if(adv&&!S.simple)adv.open=true;const sm=$('#simplebtn');if(sm)sm.textContent=S.simple?'Ver todas las opciones (modo completo)':'Volver al modo simple'}
+
+$('#replan').onclick=()=>{S.autoDay=null;S.autoWeek=null;S.auto=null;tab('hoy');autoCoach(true)};
+$('#askcoach').onclick=()=>{tab('coach');$('#cin').focus()};
+$('#gostats').onclick=()=>tab('progreso');
+$('#simplebtn').onclick=()=>setSimple(!S.simple);
 // ---------- App Android (widgets y avisos nativos) ----------
 var IS_APP=!!window.MHNative;var nativeT=null;
 function planFor(dstr){const dw=new Date(dstr+'T12:00').getDay();return S.acts.filter(a=>a.kind!=='challenge'&&(!a.dow||!a.dow.length||a.dow.includes(dw)))}
