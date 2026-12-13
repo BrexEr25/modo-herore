@@ -1,0 +1,22 @@
+{
+  "name": "Modo Héroe",
+  "short_name": "Modo Héroe",
+  "description": "Tu vida real es el juego: hábitos con XP, niveles, rachas, cofres y un jefe final contra el scroll.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ff6b4a",
+  "theme_color": "#ff6b4a",
+  "categories": ["lifestyle", "productivity", "health"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Tengo ganas de hacer scroll", "short_name": "Anti-scroll", "url": "./#antiscroll", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}
