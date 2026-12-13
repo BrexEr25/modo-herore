@@ -82,6 +82,24 @@ Ten en cuenta:
 - En la capa gratuita, Google puede usar lo que escribes para mejorar sus productos. No le cuentes datos sensibles.
 - Si llegas al límite gratuito del día, el entrenador te avisa y vuelve a funcionar más tarde.
 
+## App Android con widgets (gratis)
+
+Además de la versión web, hay una app Android que **GitHub compila sola** cada vez que cambia la app. Incluye:
+
+- **3 widgets**: *Racha* (2×2), *Próxima misión* (4×2, con nivel y botones "¡Vamos!" y "Anti-scroll") y *Accesos rápidos* (4×1: racha, próxima, anti-scroll y entrenador).
+- **Avisos de verdad**: llegan a su hora aunque la app esté cerrada, y vuelven a programarse si reinicias el móvil.
+- **Accesos directos**: mantén pulsado el icono para ir directo al anti-scroll, a la próxima misión o al entrenador.
+
+**Instalarla:**
+1. En el móvil abre https://github.com/BrexEr25/modo-herore/releases/latest/download/ModoHeroe.apk
+2. Android te pedirá permitir "instalar apps desconocidas" para el navegador: acéptalo.
+3. Abre la app, ve a Plan → Datos → **Importar progreso** y pega el código que exportes desde la versión que usabas.
+4. Activa los recordatorios en Plan. Para los widgets: mantén pulsado un hueco de la pantalla de inicio → Widgets → Modo Héroe.
+
+**Actualizaciones:** descarga de nuevo el APK desde el mismo enlace e instálalo encima; no se pierde nada, siempre que la firma sea fija (ver abajo).
+
+**Firma fija (recomendado, una sola vez):** en GitHub, Settings → Secrets and variables → Actions → *New repository secret*, crea `KS_B64` y `KS_PASS` con el contenido que te he dejado en los archivos del proyecto. Sin ellos, cada versión se firma con una clave distinta y para actualizar tendrías que desinstalar (exporta antes tu progreso).
+
 ## Limitaciones de los avisos (importante)
 
 Una app web no puede programar alarmas exactas como una app nativa. Esto es lo que pasa de verdad:

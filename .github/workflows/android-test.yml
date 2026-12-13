@@ -1,6 +1,8 @@
 name: Probar app Android en emulador
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   emu:
     runs-on: ubuntu-latest
@@ -29,6 +31,9 @@ jobs:
             adb shell dumpsys package es.modoheroe.app | grep -iE "Widget|Receiver" | head -20 > info.txt || true
             adb shell pidof es.modoheroe.app >> info.txt || echo "APP NO ESTA VIVA" >> info.txt
             adb logcat -d | grep -iE "AndroidRuntime|FATAL|modoheroe|chromium.*Uncaught" | tail -80 > log.txt || true
-      - uses: actions/upload-artifact@v4
+      - name: Guardar resultados en la rama emu-results
         if: always()
-        with: { name: emulador, path: "s*.png\ninfo.txt\nlog.txt" }
+        run: |
+          mkdir out && cp s*.png info.txt log.txt out/ 2>/dev/null || true
+          cd out && git init -q && git checkout -q -b emu-results && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "resultados emulador" && git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} emu-results
