@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="antiscroll" android:enabled="true" android:icon="@drawable/sc_bolt" android:shortcutShortLabel="@string/sc_anti">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="es.modoheroe.app" android:targetClass="es.modoheroe.app.MainActivity"><extra android:name="go" android:value="antiscroll" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="siguiente" android:enabled="true" android:icon="@drawable/sc_play" android:shortcutShortLabel="@string/sc_next">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="es.modoheroe.app" android:targetClass="es.modoheroe.app.MainActivity"><extra android:name="go" android:value="siguiente" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="coach" android:enabled="true" android:icon="@drawable/sc_chat" android:shortcutShortLabel="@string/sc_coach">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="es.modoheroe.app" android:targetClass="es.modoheroe.app.MainActivity"><extra android:name="go" android:value="coach" /></intent>
+    </shortcut>
+</shortcuts>

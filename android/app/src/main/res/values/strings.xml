@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_streak">Tu racha de días y si hoy ya has cumplido</string>
+    <string name="widget_next">Tu próxima misión, nivel y botón anti-scroll</string>
+    <string name="widget_quick">Racha, próxima misión, anti-scroll y entrenador a un toque</string>
+    <string name="sc_anti">Anti-scroll</string>
+    <string name="sc_next">Próxima misión</string>
+    <string name="sc_coach">Entrenador</string>
+</resources>

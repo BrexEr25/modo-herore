@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_bg" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/w_icon" android:layout_width="38dp" android:layout_height="38dp" android:src="@drawable/ic_flame" android:contentDescription="Racha" />
+        <TextView android:id="@+id/w_num" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0"
+            android:textColor="#2B1D16" android:textSize="40sp" android:fontFamily="sans-serif-black" android:layout_marginStart="4dp" android:includeFontPadding="false" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="días de racha"
+        android:textColor="#2B1D16" android:textSize="13sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Abre la app para empezar"
+        android:textColor="#6B5A4E" android:textSize="11sp" android:textStyle="bold" android:gravity="center" android:layout_marginTop="2dp" android:maxLines="2" />
+</LinearLayout>

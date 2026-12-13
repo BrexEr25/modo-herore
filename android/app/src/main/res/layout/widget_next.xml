@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_bg" android:orientation="vertical" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="10dp" android:paddingBottom="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/w_icon" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_flame" android:contentDescription="Racha" />
+        <TextView android:id="@+id/w_num" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0"
+            android:textColor="#2B1D16" android:textSize="18sp" android:fontFamily="sans-serif-black" android:layout_marginStart="2dp" />
+        <TextView android:id="@+id/w_lvl" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Modo Héroe"
+            android:textColor="#6B5A4E" android:textSize="12sp" android:textStyle="bold" android:layout_marginStart="10dp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/w_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=""
+            android:textColor="#2B1D16" android:textSize="12sp" android:textStyle="bold" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/w_bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="7dp"
+        android:layout_marginTop="5dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/w_bar" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PRÓXIMA MISIÓN" android:layout_marginTop="8dp"
+        android:textColor="#E8432A" android:textSize="10sp" android:fontFamily="sans-serif-black" android:letterSpacing="0.08" />
+    <TextView android:id="@+id/w_task" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:text="Abre la app para empezar tu aventura"
+        android:textColor="#2B1D16" android:textSize="18sp" android:fontFamily="sans-serif-black" android:maxLines="2" android:ellipsize="end" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/w_time" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text=""
+            android:textColor="#6B5A4E" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <LinearLayout android:id="@+id/w_scroll" android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/w_btn2"
+            android:orientation="horizontal" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="10dp">
+            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_bolt" android:contentDescription="Anti-scroll" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Anti-scroll" android:textColor="#2B1D16" android:textSize="12sp" android:textStyle="bold" android:layout_marginStart="3dp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_go" android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/w_btn"
+            android:orientation="horizontal" android:gravity="center" android:paddingStart="10dp" android:paddingEnd="12dp" android:layout_marginStart="6dp">
+            <ImageView android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/ic_play" android:contentDescription="Ir" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="¡Vamos!" android:textColor="#2B1D16" android:textSize="12sp" android:fontFamily="sans-serif-black" android:layout_marginStart="3dp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

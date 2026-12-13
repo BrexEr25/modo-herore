@@ -243,6 +243,7 @@ nav.tabs button{font-size:12px}
 .chal{background:light-dark(#fff6cf,#2c2a1a)}
 .chal .xpbig{font:400 15px 'Lilita One',sans-serif;background:var(--yel);color:#2b1d16;border:2.5px solid var(--edge);border-radius:10px;padding:0 8px;display:inline-block;margin-right:6px}
 .workcard .btn{min-height:44px;padding:0 14px}
+.act.flash{animation:flashA 1.6s}@keyframes flashA{0%,60%{box-shadow:0 0 0 4px var(--yel)}}
 </style>
 </head>
 <body data-v="hoy">
@@ -532,6 +533,7 @@ function activeDays(){if(!S.start)return 0;let n=0;for(const k in S.days)if(k>=S
 function save(){
  S.u=Date.now();
  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+ if(window.MHNative&&typeof pushNative==='function')pushNative();
  dirty=true;flush();
  if(typeof mirrorForSW==='function'){clearTimeout(save.mt);save.mt=setTimeout(mirrorForSW,800)}
 }
@@ -1454,8 +1456,9 @@ $('#expb').onclick=exportBox;$('#impb').onclick=importBox;
 var IS_PWA=!!document.querySelector('link[rel="manifest"]');
 var NK='modoHeroe_notified';
 var notified={};try{notified=JSON.parse(localStorage.getItem(NK)||'{}')}catch(e){}
-function notifOn(){return IS_PWA&&!!S&&S.notif&&S.notif.on&&'Notification' in window&&Notification.permission==='granted'}
+function notifOn(){if(window.MHNative)return !!S&&!!(S.notif&&S.notif.on)&&MHNative.notifAllowed();return IS_PWA&&!!S&&S.notif&&S.notif.on&&'Notification' in window&&Notification.permission==='granted'}
 async function notify(title,body,tag){
+ if(window.MHNative){MHNative.notify(title,body,tag||'');return}
  const opt={body,tag,icon:'icons/icon-192.png',badge:'icons/badge-96.png',data:{url:'./'},vibrate:[80,40,80]};
  try{const r=await navigator.serviceWorker?.ready;if(r){await r.showNotification(title,opt);return}}catch(e){}
  try{new Notification(title,opt)}catch(e){}
@@ -1496,6 +1499,7 @@ async function scheduleTriggers(){
  }catch(e){}
 }
 async function enableNotif(){
+ if(window.MHNative){MHNative.requestNotif();return}
  if(!('Notification' in window)){toast('Este navegador no permite notificaciones. En iPhone, primero añade la app a la pantalla de inicio.');return}
  let p=Notification.permission;if(p!=='granted')p=await Notification.requestPermission();
  if(p!=='granted'){toast('Sin permiso no puedo avisarte. Actívalo en los ajustes del navegador.');S.notif.on=false;save();renderNotif();return}
@@ -1508,7 +1512,7 @@ function renderNotif(){
  const box=$('#notifcard');if(!box||!S)return;
  if(!IS_PWA){box.hidden=true;return}
  box.hidden=false;
- const sup='Notification' in window;const on=notifOn();
+ const sup=!!window.MHNative||'Notification' in window;const on=notifOn();
  $('#notifstate').textContent=!sup?'Este navegador no admite notificaciones aquí. En iPhone, añade antes la app a la pantalla de inicio.':on?'Activados. Te aviso a la hora de cada actividad y si tu racha corre peligro.':'Desactivados.';
  $('#notifbtn').textContent=on?'Desactivar recordatorios':'Activar recordatorios';
  if(document.activeElement!==$('#notiftime'))$('#notiftime').value=S.notif.streak||'21:00';
@@ -1518,12 +1522,32 @@ if(IS_PWA){
  $('#notifbtn').onclick=()=>{if(notifOn()){S.notif.on=false;save();renderNotif()}else enableNotif()};
  $('#notiftime').onchange=()=>{S.notif.streak=$('#notiftime').value||'21:00';save();mirrorForSW()};
  $('#notiftest').onclick=()=>{if(notifOn())notify('¡Así suenan tus avisos!','Modo Héroe te recordará tus misiones.','test');else toast('Activa primero los recordatorios')};
- if('serviceWorker' in navigator){const hadC=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadC&&!rl&&!coachBusy){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
- setInterval(tickReminders,30000);setTimeout(tickReminders,3000);
+ if('serviceWorker' in navigator&&!window.MHNative){const hadC=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadC&&!rl&&!coachBusy){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
+ if(!window.MHNative){setInterval(tickReminders,30000);setTimeout(tickReminders,3000)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden){mirrorForSW();scheduleTriggers()}});
  renderNotif();mirrorForSW();
- if(location.hash==='#antiscroll')setTimeout(()=>{if(!mstate&&S.onb)antiScroll()},800);
+ {const hh=location.hash.slice(1);if(hh)setTimeout(()=>{if(window.mhGo)mhGo(hh)},900)}
 }else{const nb=$('#notifcard');if(nb)nb.hidden=true}
+
+// ---------- App Android (widgets y avisos nativos) ----------
+var IS_APP=!!window.MHNative;var nativeT=null;
+function planFor(dstr){const dw=new Date(dstr+'T12:00').getDay();return S.acts.filter(a=>a.kind!=='challenge'&&(!a.dow||!a.dow.length||a.dow.includes(dw)))}
+function pushNative(){
+ if(!IS_APP||!S||!S.onb)return;clearTimeout(nativeT);nativeT=setTimeout(()=>{try{
+  const t=today(),L=lvlOf(S.xp),days={};
+  for(let i=0;i<7;i++){const k=dayAdd(t,i);const list=planFor(k).map(a=>{const tm=k===t?effTime(a):(a.time||'');const dn=k===t&&(a.kind==='habit'&&a.last===t||skipped(a));return{n:a.name,t:tm||'',d:dn?1:0}}).sort((x,y)=>(x.t||'99')<(y.t||'99')?-1:1);days[k]=list}
+  const rem=[];const st=(S.notif&&S.notif.streak)||'21:00';
+  if(S.notif&&S.notif.on){
+   for(let i=0;i<3;i++){const k=dayAdd(t,i);
+    for(const a of planFor(k)){const tm=k===t?effTime(a):a.time;if(!tm)continue;if(k===t&&(a.kind==='habit'&&a.last===t||skipped(a)))continue;if(a.kind==='goal'&&a.target&&(a.prog||0)>=a.target)continue;
+     const at=new Date(k+'T'+tm+':00').getTime();if(at>Date.now())rem.push({at,id:'act:'+a.id+':'+k,ti:'Es la hora: '+a.name,b:'Hazlo ahora y ganas +25 % de XP.'})}
+    const sAt=new Date(k+'T'+st+':00').getTime();if(sAt>Date.now()&&!(k===t&&isAct(S.days[t])))rem.push({at:sAt,id:'streak:'+k,ti:'Tu racha está en peligro',b:'Haz algo pequeño hoy. Una misión de 5 minutos basta para no perderla.'})}
+  }
+  MHNative.sync(JSON.stringify({day:t,streak:S.streak||0,best:S.best||0,lastActive:Object.keys(S.days).filter(k=>isAct(S.days[k])).sort().pop()||'',level:L.l,title:titleOf(L.l),pct:Math.round(L.rest/L.need*100),shields:S.shields||0,coins:S.coins||0,days,rem}));
+ }catch(e){}},400);
+}
+window.mhNotifResult=g=>{if(g){S.notif.on=true;save();renderNotif();MHNative.notify('Recordatorios activados','Te avisaré a la hora de tus actividades y si tu racha está en peligro, aunque tengas la app cerrada.','hello')}else{S.notif.on=false;save();renderNotif();toast('Sin permiso no puedo avisarte. Actívalo en Ajustes > Apps > Modo Héroe > Notificaciones.')}};
+window.mhGo=h=>{if(!S||!S.onb||mstate)return;if(h==='antiscroll')antiScroll();else if(h==='coach')tab('coach');else if(h==='progreso')tab('progreso');else if(h==='siguiente'){tab('hoy');setTimeout(()=>{const e=$('#acts .act:not(.done):not(.skip)');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1600)}},250)}};
 
 connect();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(S.missions&&S.missions.day!==today()&&!mstate)boot();else if(!mstate)render()});

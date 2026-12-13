@@ -1,0 +1,55 @@
+name: App Android
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'icons/**', 'android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Copiar la app web dentro de la app Android
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/
+          cp -r icons android/app/src/main/assets/
+      - name: Preparar firma
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > android/app/release.jks
+            echo "KS_PASS=$KS_PASS" >> $GITHUB_ENV
+            echo "FIRMA=fija" >> $GITHUB_ENV
+          else
+            P=$(openssl rand -hex 12)
+            keytool -genkeypair -keystore android/app/release.jks -storepass $P -keypass $P -alias modoheroe -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Modo Heroe"
+            echo "KS_PASS=$P" >> $GITHUB_ENV
+            echo "FIRMA=temporal" >> $GITHUB_ENV
+          fi
+      - name: Compilar APK
+        working-directory: android
+        env:
+          KS_PATH: release.jks
+          KS_ALIAS: modoheroe
+        run: gradle --no-daemon assembleRelease -Pvcode=${{ github.run_number }}
+      - name: Renombrar
+        run: cp android/app/build/outputs/apk/release/app-release.apk ModoHeroe.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: ModoHeroe-apk, path: ModoHeroe.apk }
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-${{ github.run_number }}
+          name: Modo Héroe Android (versión ${{ github.run_number }})
+          body: "Descarga ModoHeroe.apk desde el móvil e instálalo. Firma: ${{ env.FIRMA }}."
+          files: ModoHeroe.apk
+          make_latest: true
