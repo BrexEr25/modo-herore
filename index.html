@@ -269,6 +269,7 @@ body:not(.simple) #simplehead{display:none}
 .wblk{position:absolute;left:46px;right:4px;border-radius:12px;background:repeating-linear-gradient(135deg,light-dark(#efe4d6,#232d30) 0 8px,light-dark(#e6d8c6,#1d2629) 8px 16px);border:2px dashed var(--mut);opacity:.9}
 .wblk span{position:absolute;right:8px;top:6px;font-weight:900;font-size:12px;color:var(--mut)}
 .blk{position:absolute;background:var(--card);border:2.5px solid var(--edge);border-radius:14px;box-shadow:0 3px 0 var(--edge);display:flex;align-items:flex-start;gap:6px;padding:5px 5px 5px 10px;overflow:hidden;cursor:pointer}
+.blk.narrow{padding:4px 4px 4px 9px}.blk.narrow .bt b{font-size:12.5px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.blk.narrow .bt small{font-size:10.5px}
 .blk .cb{position:absolute;left:0;top:0;bottom:0;width:6px}
 .blk .bt{flex:1;min-width:0}.blk .bt b{display:block;font-weight:900;font-size:14px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blk .bt small{font-size:11.5px;font-weight:800;color:var(--mut)}
 .blk .bb{display:flex;gap:4px;flex:none}
@@ -1689,35 +1690,50 @@ function renderCal(){
  const timed=items.filter(x=>x.tm),loose=items.filter(x=>!x.tm);
  const dw=new Date(k+'T12:00').getDay();
  let wh=null;{const w=S.work;if(w&&w.set&&w.sched&&w.sched[dw]){wh=w.sched[dw];if(w.alt&&dw>=1&&dw<=4&&w.altWeek===weekKey(k))wh=[w.alt.from,w.alt.to]}}
- let lo=24*60,hi=22*60;for(const x of timed){lo=Math.min(lo,tMin(x.tm));hi=Math.max(hi,tMin(x.tm)+durOf(x.a))}if(wh){lo=Math.min(lo,tMin(wh[0]))}if(lo>=24*60)lo=8*60;
- lo=Math.floor(lo/60)*60;hi=Math.min(24*60,Math.ceil(hi/60)*60);
- const K=1.05,Y=m=>Math.round((m-lo)*K);
- let grid='';for(let m=lo;m<=hi;m+=60)grid+=`<div class="hr" style="top:${Y(m)}px"><span>${String(m/60%24).padStart(2,'0')}:00</span></div>`;
+ const K=1.05,MINM=Math.ceil(52/K),vis=a=>Math.max(durOf(a),MINM);
+ let lo=6*60,hi=24*60;for(const x of timed){lo=Math.min(lo,tMin(x.tm));hi=Math.max(hi,tMin(x.tm)+vis(x.a))}if(wh){lo=Math.min(lo,tMin(wh[0]))}
+ lo=Math.floor(lo/60)*60;hi=Math.ceil(hi/60)*60;
+ const Y=m=>Math.round((m-lo)*K);
+ let grid='';for(let m=lo;m<hi;m+=60)grid+=`<div class="hr" style="top:${Y(m)}px"><span>${String(Math.floor(m/60)%24).padStart(2,'0')}:00</span></div>`;
  // columnas para solapes
- const ev=timed.map(x=>({...x,s:tMin(x.tm),e:tMin(x.tm)+Math.max(durOf(x.a),40)})).sort((p,q)=>p.s-q.s);
+ const ev=timed.map(x=>({...x,s:tMin(x.tm),e:tMin(x.tm)+vis(x.a)})).sort((p,q)=>p.s-q.s);
  const cols=[];for(const e of ev){let c=0;while(cols[c]&&cols[c]>e.s)c++;cols[c]=e.e;e.c=c}
  for(const e of ev){e.n=Math.max(...ev.filter(o=>o.s<e.e&&o.e>e.s).map(o=>o.c))+1}
  const now=new Date().getHours()*60+new Date().getMinutes();
  let nextId=null;if(isT){const nx=ev.find(e=>!e.done&&!e.sk&&e.s+durOf(e.a)>=now);if(nx)nextId=nx.a.id}
  const blocks=ev.map(e=>{const a=e.a;const late=isT&&!e.done&&!e.sk&&e.s+durOf(a)<now;const vr=a.ver===k;
-  const cls=['blk',e.done?'done':'',e.sk?'sk':'',late?'late':'',a.id===nextId?'next':'',isT&&!a.atWork&&inWork(e.tm)?'clash':''].join(' ');
-  const h=Math.max(48,Math.round(durOf(a)*K));
-  const ctl=isT&&!e.done&&!e.sk?`<span class="bb"><button class="yes" data-cy="${a.id}" aria-label="Hecho">✓</button><button class="no" data-cn="${a.id}" aria-label="No puedo">✕</button></span>`:e.done?`<span class="st">${vr?'Verificado':'Hecho'}</span>`:e.sk?'<span class="st">Saltado</span>':'';
-  return `<div class="${cls}" style="top:${Y(e.s)}px;height:${h}px;left:calc(46px + (100% - 50px) * ${e.c}/${e.n});width:calc((100% - 50px) / ${e.n} - 4px)" data-ca="${a.id}"><i class="cb" style="background:${(CATS[a.cat]||CATS.other).c||'var(--red)'}"></i><div class="bt"><b>${esc(a.name)}</b><small>${e.tm}–${hm(e.s+durOf(a))}${tdy(a.mini)&&isT?' · mini':''}${late?' · pendiente':''}</small></div>${ctl}</div>`}).join('');
+  const cls=['blk',e.n>1?'narrow':'',e.done?'done':'',e.sk?'sk':'',late?'late':'',a.id===nextId?'next':'',isT&&!a.atWork&&inWork(e.tm)?'clash':''].join(' ');
+  const h=Math.round(vis(a)*K)-3;
+  const narrow=e.n>1;
+  const ctl=narrow?(e.done?'<span class="st">✓</span>':''):isT&&!e.done&&!e.sk?`<span class="bb"><button class="yes" data-cy="${a.id}" aria-label="Hecho">✓</button><button class="no" data-cn="${a.id}" aria-label="No puedo">✕</button></span>`:e.done?`<span class="st">${vr?'Verificado':'Hecho'}</span>`:e.sk?'<span class="st">Saltado</span>':'';
+  return `<div class="${cls}" style="top:${Y(e.s)}px;height:${h}px;left:calc(46px + (100% - 50px) * ${e.c}/${e.n});width:calc((100% - 50px) / ${e.n} - 4px)" data-ca="${a.id}"><i class="cb" style="background:${(CATS[a.cat]||CATS.other).c||'var(--red)'}"></i><div class="bt"><b>${esc(a.name)}</b><small>${e.tm}${e.n>1?'':'–'+fmtM(e.s+durOf(a))}${tdy(a.mini)&&isT?' · mini':''}${late?' · pendiente':''}</small></div>${ctl}</div>`}).join('');
  const work=wh?`<div class="wblk" style="top:${Y(tMin(wh[0]))}px;height:${Math.round((tMin(wh[1])-tMin(wh[0]))*K)}px"><span>Trabajo ${wh[0]}–${wh[1]}</span></div>`:'';
  const nowl=isT&&now>=lo&&now<=hi?`<div class="nowl" style="top:${Y(now)}px"></div>`:'';
  const looseH=loose.length?`<div class="loose"><small>SIN HORA · cuando puedas</small>${loose.map(x=>`<div class="lchip ${x.done?'done':''} ${x.sk?'sk':''}"><span>${esc(x.a.name)}</span>${isT&&!x.done&&!x.sk?`<button class="yes" data-cy="${x.a.id}" aria-label="Hecho">✓</button><button class="no" data-cn="${x.a.id}" aria-label="No puedo">✕</button>`:`<em>${x.done?(x.a.ver===k?'Verificado':'Hecho'):x.sk?'Saltado':''}</em>`}</div>`).join('')}</div>`:'';
  const doneN=items.filter(x=>x.done).length;
  box.innerHTML=`<div class="calhead"><h2>${isT?'Tu día':'Plan del '+new Date(k+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric'})}</h2>${isT?`<span class="cnt">${doneN}/${items.length} hecho</span>`:''}</div>
   <div class="dstrip">${strip}</div>${looseH}
-  <div class="tl" style="height:${Y(hi)+8}px">${grid}${work}${blocks}${nowl}</div>
+  <div class="tl" style="height:${Y(hi)+6}px">${grid}${work}${blocks}${nowl}</div>
   <button class="btn ghost full" id="calai">Cambiar mi calendario con la IA</button>`;
  $$('#cal [data-cd]').forEach(b=>b.onclick=()=>{calDay=b.dataset.cd;renderCal()});
  $$('#cal [data-cy]').forEach(b=>b.onclick=e=>{e.stopPropagation();proveSheet(actById(b.dataset.cy))});
  $$('#cal [data-cn]').forEach(b=>b.onclick=e=>{e.stopPropagation();cantNow(actById(b.dataset.cn))});
- $$('#cal [data-ca]').forEach(b=>b.onclick=()=>{const a=actById(b.dataset.ca);tab('coach');$('#cin').value='Quiero cambiar «'+a.name+'» ('+(isT?'hoy':'el '+k)+' a las '+timeOn(a,k)+'): ';$('#cin').focus()});
+ $$('#cal [data-ca]').forEach(b=>b.onclick=()=>blockSheet(actById(b.dataset.ca),k));
  $('#calai').onclick=()=>{tab('coach');$('#cin').value=isT?'Cambia mi calendario de hoy: ':'Cambia mi plan del '+k+': ';$('#cin').focus()};
  if(isT&&!renderCal.scrolled){renderCal.scrolled=1;setTimeout(()=>{const n=$('#cal .blk.next')||$('#cal .nowl');if(n&&document.body.dataset.v!=='plan'){const r=n.getBoundingClientRect();if(r.top>innerHeight*0.8)scrollTo({top:scrollY+r.top-innerHeight*0.35})}},200)}
+}
+function fmtM(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function blockSheet(a,k){
+ if(!a)return;const isT=k===today();const tm=timeOn(a,k);const dn=doneOn(a,k),sk=isT&&skipped(a);
+ openModal(`<h3>${esc(a.name)}</h3><p>${isT?'Hoy':'El '+new Date(k+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric'})}${tm?' · '+tm+'–'+fmtM(tMin(tm)+durOf(a)):''}${dn?' · hecho':sk?' · saltado':''}</p>
+  <div class="opts">${isT&&!dn&&!sk?'<button id="bs1"><small>Demuéstralo y gana más XP</small>✓ Lo he hecho</button><button id="bs2"><small>Más tarde, versión mini o saltar</small>✕ No puedo</button>':''}
+  <button id="bs3"><small>Dile qué quieres y te lo propone</small>Cambiarlo con la IA</button></div>
+  <button class="btn ghost full" id="bsx">Cerrar</button>`,()=>{
+  if($('#bs1'))$('#bs1').onclick=()=>{forceClose();setTimeout(()=>proveSheet(a),50)};
+  if($('#bs2'))$('#bs2').onclick=()=>{forceClose();setTimeout(()=>cantNow(a),50)};
+  $('#bs3').onclick=()=>{forceClose();tab('coach');$('#cin').value='Quiero cambiar «'+a.name+'» ('+(isT?'hoy':'el '+k)+(tm?' a las '+tm:'')+'): ';$('#cin').focus()};
+  $('#bsx').onclick=forceClose;
+ });
 }
 // --- verificación ---
 function proofType(a){if(a.place||a.cat==='gym'||a.cat==='cards')return 'loc';return 'text'}
