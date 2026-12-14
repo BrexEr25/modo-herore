@@ -229,6 +229,7 @@ nav.tabs button{font-size:12px}
 .typing i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin:0 2px;animation:blink 1s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes blink{50%{opacity:.2}}
+.chips#cchips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px;scrollbar-width:none}#cchips button{flex:none}
 .cbar{display:flex;gap:8px;position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));background:var(--bg);padding:8px 0}
 .cbar input{flex:1}
 .act.skip{opacity:.6}
@@ -264,7 +265,8 @@ body:not(.simple) #simplehead{display:none}
 .dstrip button{background:var(--card);border:2.5px solid var(--edge);border-radius:14px;padding:4px 0;font:inherit;color:var(--ink);min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .dstrip button small{font-size:11px;font-weight:800;color:var(--mut)}.dstrip button b{font:400 18px 'Lilita One',sans-serif}
 .dstrip button[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--edge)}.dstrip button[aria-pressed=true] small{color:#fff}
-.tl{position:relative;background:var(--card);border:3px solid var(--edge);border-radius:20px;margin-bottom:10px;overflow:hidden}
+.tlw{max-height:min(60vh,540px);overflow-y:auto;border:3px solid var(--edge);border-radius:20px;margin-bottom:10px;background:var(--card);overscroll-behavior:contain}
+.tl{position:relative;background:var(--card);overflow:hidden}
 .tl .hr{position:absolute;left:0;right:0;border-top:1.5px dashed var(--line)}.tl .hr span{position:absolute;left:6px;top:2px;font-size:11px;font-weight:800;color:var(--mut)}
 .wblk{position:absolute;left:46px;right:4px;border-radius:12px;background:repeating-linear-gradient(135deg,light-dark(#efe4d6,#232d30) 0 8px,light-dark(#e6d8c6,#1d2629) 8px 16px);border:2px dashed var(--mut);opacity:.9}
 .wblk span{position:absolute;right:8px;top:6px;font-weight:900;font-size:12px;color:var(--mut)}
@@ -1168,7 +1170,8 @@ function showPending(){if(pending.length){toast(pending.shift());if(pending.leng
 function floatTxt(m){const e=document.createElement('div');e.className='float';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),1400)}
 function tab(v){
  document.body.dataset.v=v;
- if(v==='coach')setTimeout(renderCoach,30);
+ if(v==='coach')setTimeout(()=>{renderCoach.n=-1;renderCoach()},30);
+ if(v==='hoy')setTimeout(renderCal,0);
  $$('nav.tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  scrollTo(0,0);
@@ -1431,6 +1434,7 @@ function renderCoach(){
  $$('#chat [data-n]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.n.split(':').map(Number);decide(i,j,false)});
  $$('#chat [data-all]').forEach(b=>b.onclick=()=>{const i=+b.dataset.all;S.chat[i].acts.forEach((x,j)=>{if(!S.chat[i].st[j])decide(i,j,true)})});
  $('#csend').disabled=coachBusy;
+ if(document.body.dataset.v==='coach'){const l=box.lastElementChild;if(l&&(renderCoach.n!==box.children.length||coachBusy)){renderCoach.n=box.children.length;requestAnimationFrame(()=>{const r=l.getBoundingClientRect();const lim=innerHeight-(170);if(r.bottom>lim)scrollBy({top:r.bottom-lim})})}}
  if(IS_PWA){
   if(document.activeElement!==$('#aikey'))$('#aikey').value=aiCfg.key||'';
   $('#aiprov').value=aiCfg.prov||'gemini';$('#aimodel').value=aiCfg.model||'';$('#aibase').value=aiCfg.base||'';
@@ -1713,14 +1717,15 @@ function renderCal(){
  const doneN=items.filter(x=>x.done).length;
  box.innerHTML=`<div class="calhead"><h2>${isT?'Tu día':'Plan del '+new Date(k+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric'})}</h2>${isT?`<span class="cnt">${doneN}/${items.length} hecho</span>`:''}</div>
   <div class="dstrip">${strip}</div>${looseH}
-  <div class="tl" style="height:${Y(hi)+6}px">${grid}${work}${blocks}${nowl}</div>
+  <div class="tlw" id="tlw"><div class="tl" style="height:${Y(hi)+6}px">${grid}${work}${blocks}${nowl}</div></div>
   <button class="btn ghost full" id="calai">Cambiar mi calendario con la IA</button>`;
  $$('#cal [data-cd]').forEach(b=>b.onclick=()=>{calDay=b.dataset.cd;renderCal()});
  $$('#cal [data-cy]').forEach(b=>b.onclick=e=>{e.stopPropagation();proveSheet(actById(b.dataset.cy))});
  $$('#cal [data-cn]').forEach(b=>b.onclick=e=>{e.stopPropagation();cantNow(actById(b.dataset.cn))});
  $$('#cal [data-ca]').forEach(b=>b.onclick=()=>blockSheet(actById(b.dataset.ca),k));
  $('#calai').onclick=()=>{tab('coach');$('#cin').value=isT?'Cambia mi calendario de hoy: ':'Cambia mi plan del '+k+': ';$('#cin').focus()};
- if(isT&&!renderCal.scrolled){renderCal.scrolled=1;setTimeout(()=>{const n=$('#cal .blk.next')||$('#cal .nowl');if(n&&document.body.dataset.v!=='plan'){const r=n.getBoundingClientRect();if(r.top>innerHeight*0.8)scrollTo({top:scrollY+r.top-innerHeight*0.35})}},200)}
+ const w=$('#tlw');if(w.clientHeight===0){}else if(renderCal.keep&&renderCal.keep.k===k)w.scrollTop=renderCal.keep.top;else{const target=isT?Math.min(now,hi)-75:(ev.length?ev[0].s-60:lo+120);w.scrollTop=Math.max(0,Y(target))}
+ w.onscroll=()=>{if(w.clientHeight>0)renderCal.keep={k,top:w.scrollTop}};
 }
 function fmtM(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function blockSheet(a,k){
@@ -1758,7 +1763,7 @@ function proveSheet(a){
  const Q={read:'¿Qué has leído? Cuéntame algo concreto (de qué iba, qué te ha llamado la atención).',study:'¿Qué has estudiado? Explica en una o dos frases algo que hayas aprendido.',game:'¿Qué has hecho en el juego? (zona, misión, jefe…)',mind:'¿Cómo te sientes después? Describe qué has hecho.',other:'Cuéntame en una o dos frases qué has hecho exactamente.'};
  const placeName=a.cat==='gym'?'tu gimnasio':'el sitio de «'+a.name+'»';
  openModal(`<h3>¿Hecho «${esc(a.name)}»?</h3><p>Demuéstralo y ganas <b>+${bonus} XP extra</b> y el sello de verificado.</p>
-  ${pt==='loc'?`<button class="btn red full" id="pv1">${a.place?'Comprobar que estoy en '+placeName:'Estoy en '+placeName+': guardarlo y comprobar'}</button><p class="note" id="pvs" style="min-height:1.2em"></p>`
+  ${pt==='loc'?`<button class="btn red full" id="pv1">${a.place?'Comprobar que estoy en '+placeName:'Estoy allí ahora: guardar el sitio y comprobar'}</button><p class="note" id="pvs" style="min-height:1.2em"></p>`
   :`<label class="left">${Q[a.cat]||Q.other}<textarea id="pvt" rows="3" maxlength="400" style="width:100%"></textarea></label><button class="btn red full" id="pv2" style="margin-top:8px">Comprobar</button><p class="note" id="pvs" style="min-height:1.2em"></p>`}
   <button class="btn ghost full" id="pv0">Solo marcar como hecho (+${xp} XP)</button><button class="btn ghost full" id="pvx" style="margin-top:6px">Cancelar</button>`,()=>{
   $('#pv0').onclick=()=>{forceClose();complete(a.id)};$('#pvx').onclick=forceClose;
